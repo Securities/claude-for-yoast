@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from '@wordpress/element';
 import { Spinner, Popover, Button } from '@wordpress/components';
 import { fetchSuggestions } from '../api';
 import {
-	getPostId,
+	getEntityRef,
 	getPlainPostText,
 	getFocusKeyphrase,
 	setFocusKeyphrase,
@@ -41,13 +41,16 @@ export function ClaudeButton({ type, getCurrentValue }) {
 		setLoading(true);
 		setError(null);
 		try {
-			const postId = getPostId();
+			const entityRef = getEntityRef();
+			if (!entityRef) {
+				throw new Error('Open a post or term to use Claude.');
+			}
 			const currentValue = typeof getCurrentValue === 'function' ? getCurrentValue() : '';
 			const focusKeyphrase = getFocusKeyphrase();
-			const contentText = getPlainPostText();
+			const contentText = entityRef.post_id ? getPlainPostText() : '';
 			const out = await fetchSuggestions({
 				type,
-				postId,
+				entityRef,
 				currentValue,
 				focusKeyphrase,
 				contentText,

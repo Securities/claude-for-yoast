@@ -117,14 +117,21 @@ class Claude_For_Yoast_Client {
 	}
 
 	private function user_message( $type, $context ) {
+		$kind            = (string) ( $context['kind'] ?? 'post' );
 		$title           = (string) ( $context['post_title'] ?? '' );
 		$content         = (string) ( $context['post_content'] ?? '' );
 		$current_value   = (string) ( $context['current_value'] ?? '' );
 		$focus_keyphrase = (string) ( $context['focus_keyphrase'] ?? '' );
 
-		$parts   = [];
-		$parts[] = "POST TITLE:\n" . $title;
-		$parts[] = "POST CONTENT:\n" . $content;
+		$parts = [];
+		if ( 'term' === $kind ) {
+			$parts[] = "Note: this is a taxonomy term archive page (e.g. a category or tag), not a single article. Suggestions should describe the topic the term covers.";
+			$parts[] = "TERM NAME:\n" . $title;
+			$parts[] = "RECENT CONTENT IN THIS TERM:\n" . $content;
+		} else {
+			$parts[] = "POST TITLE:\n" . $title;
+			$parts[] = "POST CONTENT:\n" . $content;
+		}
 
 		if ( 'keyphrase' !== $type && '' !== $focus_keyphrase ) {
 			$parts[] = "FOCUS KEYPHRASE: " . $focus_keyphrase;

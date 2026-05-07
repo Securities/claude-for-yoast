@@ -10,9 +10,18 @@ const SELECTORS = [
 	'#focus-keyphrase-input',
 	'input[id^="focus-keyword-input"]',
 	'input[id^="focus-keyphrase-input"]',
-	// Yoast metabox legacy
+	// Yoast classic-editor metabox (legacy + 27.x)
 	'#yoast_wpseo_focuskw_text_input',
+	'#focus-keyword-input-metabox',
 ];
+
+// Yoast Free does not render a visible focus-keyphrase UI on the term edit screen
+// (only SEO title + meta description). Skip the injector entirely on term screens
+// so we don't mount an orphan button next to a hidden input.
+function isTermScreen() {
+	const ctx = (typeof window !== 'undefined' && window.claudeForYoast?.context) || null;
+	return ctx?.kind === 'term';
+}
 
 function findKeyphraseInput() {
 	for (const sel of SELECTORS) {
@@ -71,7 +80,9 @@ function start() {
 	observer.observe(document.body, { childList: true, subtree: true });
 }
 
-if (document.readyState === 'loading') {
+if (isTermScreen()) {
+	// Intentionally do nothing — no keyphrase UI on term screens in Yoast Free.
+} else if (document.readyState === 'loading') {
 	document.addEventListener('DOMContentLoaded', start, { once: true });
 } else {
 	start();

@@ -1,7 +1,14 @@
 const cache = new Map();
 
-const cacheKey = (type, contentHash, currentValue) =>
-	`${type}|${contentHash}|${currentValue}`;
+const entityKey = (ref) => {
+	if (!ref) return 'none';
+	if (ref.post_id) return `p${ref.post_id}`;
+	if (ref.term_id) return `t${ref.term_id}|${ref.taxonomy || ''}`;
+	return 'none';
+};
+
+const cacheKey = (type, entity, contentHash, currentValue) =>
+	`${type}|${entity}|${contentHash}|${currentValue}`;
 
 const hash = (s) => {
 	let h = 0;
@@ -12,15 +19,38 @@ const hash = (s) => {
 	return String(h);
 };
 
-export async function fetchSuggestions({ type, postId, currentValue, focusKeyphrase, contentText }) {
-	const key = cacheKey(type, hash(contentText) + '|' + (focusKeyphrase || ''), currentValue || '');
-	if (cache.has(key)) {
+export async function fetchSuggestions({ type, entityRef, currentValue, focusKeyphrase, contentText }) {
+	// Cache only for posts: client has the full post body locally so the contentHash is meaningful.
+	// For terms, content is assembled server-side from the term's name/description/recent posts —
+	// the client can't tell when that changed, so caching would serve stale suggestions.
+	const cacheable = !!entityRef?.post_id;
+	const key = cacheable
+		? cacheKey(
+			type,
+			entityKey(entityRef),
+			hash(contentText || '') + '|' + (focusKeyphrase || ''),
+			currentValue || ''
+		)
+		: null;
+	if (key && cache.has(key)) {
 		return cache.get(key);
 	}
 
 	const { restUrl, nonce } = window.claudeForYoast || {};
 	if (!restUrl) {
 		throw new Error('Claude for Yoast: REST URL not configured');
+	}
+
+	const body = {
+		type,
+		current_value: currentValue || '',
+		focus_keyphrase: focusKeyphrase || '',
+	};
+	if (entityRef?.post_id) {
+		body.post_id = entityRef.post_id;
+	} else if (entityRef?.term_id) {
+		body.term_id = entityRef.term_id;
+		body.taxonomy = entityRef.taxonomy || '';
 	}
 
 	const res = await fetch(restUrl, {
@@ -30,12 +60,7 @@ export async function fetchSuggestions({ type, postId, currentValue, focusKeyphr
 			'Content-Type': 'application/json',
 			'X-WP-Nonce': nonce,
 		},
-		body: JSON.stringify({
-			type,
-			post_id: postId,
-			current_value: currentValue || '',
-			focus_keyphrase: focusKeyphrase || '',
-		}),
+		body: JSON.stringify(body),
 	});
 
 	const data = await res.json().catch(() => ({}));
@@ -46,6 +71,8 @@ export async function fetchSuggestions({ type, postId, currentValue, focusKeyphr
 	}
 
 	const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : [];
-	cache.set(key, suggestions);
+	if (key) {
+		cache.set(key, suggestions);
+	}
 	return suggestions;
 }

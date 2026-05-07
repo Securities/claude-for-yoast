@@ -4,7 +4,7 @@ Tags: yoast, seo, ai, anthropic, claude
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: MIT
 
 Adds a Claude button next to Yoast's Focus Keyphrase, SEO Title, and Meta Description fields. One click pulls 3 AI suggestions from the Anthropic API.
@@ -33,9 +33,13 @@ You'll need an Anthropic API key — get one at https://console.anthropic.com/se
 
 == Frequently Asked Questions ==
 
-= Does this work with the Classic Editor? =
+= Does this work with the Classic Editor and page builders? =
 
-Not yet. v1 supports the block editor (Gutenberg) only.
+Yes, as of 0.2.0. The plugin loads on any post / page / term edit screen where Yoast's SEO panel is rendered, including the classic editor and pages handed off to a third-party builder (e.g. CMSMasters Content Composer).
+
+= Does this work for Categories and Tags? =
+
+Yes, as of 0.2.0. The same three buttons appear on any taxonomy term edit screen. For terms, the prompt context is the term's name, description, and the titles of up to 10 recent posts in the term.
 
 = Will my drafts be sent to Anthropic? =
 
@@ -54,6 +58,12 @@ On Claude Haiku 4.5 with prompt caching, expect roughly $0.001-$0.002 per click.
 Yoast doesn't expose a public filter for that input, so the button is mounted via a DOM observer. If your Yoast version uses a non-default selector, open the browser console — there will be a warning starting with `[claude-for-yoast]`. File an issue and we'll update the selectors.
 
 == Changelog ==
+
+= 0.2.0 =
+* Buttons now appear on classic-editor and page-builder post/page screens (e.g. CMSMasters Content Composer), not just Gutenberg.
+* Buttons now appear on every public taxonomy term edit screen (Categories, Tags, custom taxonomies).
+* REST endpoint accepts either `post_id` or `term_id` + `taxonomy`. Permission check uses `edit_post` for posts and `edit_term` for terms.
+* For term suggestions, prompt context is the term's name, description, and titles of up to 10 most recent posts in the term.
 
 = 0.1.0 =
 * Initial release: Focus Keyphrase, SEO Title, Meta Description.
